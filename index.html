@@ -26,17 +26,32 @@
     font-family: 'IBM Plex Mono', monospace;
   }
 
+  /* ── Header ── */
   header {
     display: flex;
+    flex-direction: column;     /* the two rows stack */
     width: 100%;
-    align-items: center;
-    justify-content: space-between;
     padding: 10px 16px;
-    gap: 16px;
-    flex-wrap: wrap;
-    /* remove position: absolute */
+    gap: 8px;
   }
-  
+  .header-left {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  header h1 {
+    font-weight: 400;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .header-meta {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+
   /* ── Controls ── */
   .controls {
     display: flex;
@@ -64,7 +79,7 @@
     font-family: 'IBM Plex Mono', monospace;
     font-size: 12px;
     color: var(--ink);
-    width: 70px;
+    width: 60px;
     outline: none;
   }
   .ctrl-label input[type=text]:focus { border-bottom-color: var(--ink); }
@@ -100,6 +115,19 @@
     border-bottom-color: var(--ink);
   }
 
+  #sensorId {
+    background: none;
+    border: none;
+    border-bottom: 1px solid #ddd;
+    padding: 1px 4px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--ink);
+    width: 110px;
+    outline: none;
+  }
+  #sensorId:focus { border-bottom-color: var(--ink); }
+
   .status-msg { font-size: 10px; color: var(--muted); }
   .status-msg.error { color: var(--red); }
 
@@ -107,35 +135,90 @@
     opacity: 0.3;
     pointer-events: none;
   }
+  .ctrl-label input[type=number] {
+    background: none;
+    border: none;
+    border-bottom: 1px solid #ddd;
+    padding: 1px 4px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--ink);
+    width: 52px;
+    outline: none;
+  }
+  .ctrl-label input[type=number]:focus { border-bottom-color: var(--ink); }
 
+
+  /*rows*/
+  .row {
+    display: flex;
+    align-items: center;        /* everything in a row sits at the same height */
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .row.top {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;   /* equal side columns, so the middle is the page centre */
+    align-items: center;
+  }
+  .row.top > .controls { justify-self: end; }   /* sensor controls stay at the right edge */
+  .row.top .center {
+    margin: 0;
+    text-align: center;
+  }
 </style>
 </head>
 
 <body>
 <header>
-  <div class="controls">
-    <a class="ctrl-label" href="./gridview.html"> Naar gridview </a>
-    <label class="ctrl-label" for="dataId">Kies een bestand:</label>
+  <!-- Row 1: link + title on the left, live sensor on the right -->
+  <div class="row  top">
+    <div class="header-left">
+      <a class="ctrl-label" href="./gridview.html"> Naar gridview </a>
+      <span class="ctrl-label">·</span>
+      <h1>Noisense</h1>
+    </div>
+
+    <div class="center"><span class="status-msg" id="status-msg"></span></div>
+
+    <div class="controls">
       <select id="fileSelect">
-    <option value="">-- Selecteer dataset --</option>
-  </select>
-    </label>
-    <button class="load-btn" onclick="loadData('datafile')">Laden</button>
-  </div>
-  <div class="center"><span class="status-msg" id="status-msg"></span></div>
-  <div class="controls">
-    <label class="ctrl-label" for="sensorId">Kies een live sensor:</label>
-      <select name="Sensor" id="sensorId">
-        <option value="93081">93081</option>
-        <option value="94448">94448</option>
+        <option value="">-- Selecteer dataset --</option>
       </select>
+      <button class="load-btn" onclick="loadData('datafile')">Laden</button>
+      <label class="ctrl-label" for="speedSlider">
+        Snelheid:
+        <input type="range" id="speedSlider" min="1" max="6000" value="1"
+               style="width:80px; accent-color:#a1a1a1; background-color: #aaa">
+        <span id="speedVal">1</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Row 2: view and file on the left, thresholds on the right -->
+  <div class="row">
+    <div class="controls">
+      <button class="load-btn" id="viewBtn" onclick="toggleView()">Dag/nacht-weergave</button>
+      <label class="ctrl-label" for="thrEq">Eq-drempel:
+        <input type="number" id="thrEq" min="0" max="100" step="1" value="35"> dB
+      </label>
+      <label class="ctrl-label" for="thrMax">Max-drempel:
+        <input type="number" id="thrMax" min="0" max="100" step="1" value="70"> dB
+      </label>
+    </div>
+    <div class="controls">
+      <label class="ctrl-label" for="sensorId">Live sensor:</label>
+      <input type="text" id="sensorId" list="sensorList"
+             placeholder="kies of typ code" inputmode="numeric"
+             pattern="[0-9]*" autocomplete="off">
+      <datalist id="sensorList">
+        <option value="93081"></option>
+        <option value="94448"></option>
+      </datalist>
       <button class="load-btn" id="liveBtn" onclick="loadData('live')">Live</button>
-    </label>
-    <label class="ctrl-label" for="speedSlider">
-    Snelheid:
-    <input type="range" id="speedSlider" min="1" max="6000" value="1" style="width:200px; accent-color:#a1a1a1; background-color: #aaa">
-    <span id="speedVal">1</span>
-    </label>
+      <button class="load-btn" onclick="downloadData()">Download data</button>
+    </div>
   </div>
 </header>
 
@@ -144,6 +227,7 @@
 <script>
 /*
 Radiaal: 24h met 00:00 bovenaan, kloksgewijs.
+(In de dag/nacht-weergave staat 00:00 onderaan en 12:00 bovenaan.)
 
 Data: JSON file
   {
@@ -159,27 +243,44 @@ Data: JSON file
 
 let dataMode = null;
 let isLoading = false;
+let isLiveStopped = false;
 
 // playback settings
 let playbackIndex = 0;
 let playbackStartTime = null;  // real clock ms when file was loaded
-let dataStartTime = null; 
+let dataStartTime = null;
 
-//const POINTS_PER_FRAME = 1; // increase for faster playback
 let invertTimer = 0;
 let wasAboveThreshold = false;
 const fr = 8; //frame rate
-const INVERT_DURATION = 2; // frames (~0.5s at 60fps, ~1s at 30fps)
+const INVERT_DURATION = 2; // frames
 let font;
+
+// ── Day/night view ──
+let dayNightView = false;
+const DAY_BG   = [250, 246, 238];   // warm off-white
+const NIGHT_BG = [34, 38, 66];      // deep navy
+const CELESTIAL_R = 0.26;            // distance from centre, as a fraction of the outer radius
+const MID_GREY = [128, 128, 136];
+
+// Rotation of the clock: 00:00 at the top (normal) or at the bottom (day/night view)
+function rot() { return dayNightView ? 90 : -90; }
+
+function toggleView() {
+  dayNightView = !dayNightView;
+  document.getElementById('viewBtn').textContent =
+    dayNightView ? 'Standaardweergave' : 'Dag/nacht-weergave';
+  document.body.style.background = dayNightView
+    ? `rgb(${DAY_BG.join(',')})` : '#fff';
+}
 
 // general settings
 const DB_MAX = 100;
-const threshold = 48;
-const threshold2 = 70;
+let threshold = 35;
+let threshold2 = 70;
 const PERIOD_OFFSET = 6;   // px outside the 70 dB ring
 const PERIOD_WEIGHT = 4;   // arc thickness in px
 
-//const POLL_INTERVAL_MS   = 5 * 60 * 1000; // 5 minutes
 let health = 100;
 const DRAIN_EQ  = 0.2;   // per reading with LAeq ≥ threshold (48 dB)
 const DRAIN_MAX = 0.5;   // extra per reading with LAmax ≥ threshold2 (70 dB)
@@ -189,12 +290,41 @@ let depletedAt = null;
 
 let sensorHistory = [];
 let visibleHistory = [];
-let latestMax = 0, latestEq = 0, latestMin = 0; latestTime = "", latestDate = "";
+let latestMax = 0, latestEq = 0, latestMin = 0, latestTime = "", latestDate = "";
 
 const speedSlider = document.getElementById('speedSlider');
 const speedVal = document.getElementById('speedVal');
 speedSlider.addEventListener('input', () => {
   speedVal.textContent = speedSlider.value;
+});
+
+function applyThresholds() {
+  const eq = parseFloat(document.getElementById('thrEq').value);
+  const mx = parseFloat(document.getElementById('thrMax').value);
+  if (isNaN(eq) || isNaN(mx)) return;          // ignore empty or half-typed values
+
+  threshold  = Math.min(Math.max(eq, 0), DB_MAX);
+  threshold2 = Math.min(Math.max(mx, 0), DB_MAX);
+
+  // Recalculate health for everything already shown, with the new thresholds
+  health = maxHealth;
+  depletedAt = null;
+  invertTimer = 0;
+  for (const p of visibleHistory) {
+    if (p.eq >= threshold)  health -= DRAIN_EQ;
+    if (p.mx >= threshold2) health -= DRAIN_MAX;
+    if (p.eq < threshold)   health += RECOVER;
+    health = Math.min(Math.max(health, 0), maxHealth);
+    if (health <= 0 && depletedAt === null) depletedAt = p.fullTime.slice(11, 16);
+  }
+  playbackIndex = visibleHistory.length;       // so draw() doesn't count these readings twice
+}
+document.getElementById('thrEq').addEventListener('input', applyThresholds);
+document.getElementById('thrMax').addEventListener('input', applyThresholds);
+
+// Press Enter in the sensor field to start live
+document.getElementById('sensorId').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('liveBtn').click();
 });
 
 function countAboveThreshold(type, thr, history) {
@@ -247,15 +377,21 @@ async function loadData(mode) {
   wasAboveThreshold = false;
 
   if (mode === 'live') {
+    const sensorId = document.getElementById('sensorId').value.trim();
+    if (!/^\d+$/.test(sensorId)) {
+      document.getElementById('status-msg').textContent = 'Voer een geldige sensorcode in (alleen cijfers).';
+      isLoading = false;
+      return;
+    }
+
     isLiveStopped = false;
     playbackIndex = 0;
-    const sensorId = document.getElementById('sensorId').value;
     const url = `https://data.sensor.community/airrohr/v1/sensor/${sensorId}/`;
 
     // Grey out speed slider
     document.getElementById('speedSlider').disabled = true;
     document.getElementById('speedSlider').value = 1;
-    speedVal.textContent = 1; 
+    speedVal.textContent = 1;
 
     // Switch button to Stop
     const btn = document.getElementById('liveBtn');
@@ -281,25 +417,31 @@ async function loadData(mode) {
           playbackIndex = sensorHistory.length;
           dataMode = 'live'; // only after playbackIndex is set
         }
-        //playbackIndex = 0;
         document.getElementById('status-msg').textContent = 'Live data aan het ophalen';
 
         clearInterval(window._liveInterval);
         window._liveInterval = setInterval(async () => {
-          const r = await fetch(url);
-          const data = await r.json();
-          if (data && data.length > 0) {
-            const history = [...data].reverse(); // oldest first
-            for (let entry of history) {
-              processEntry(entry);
+          try {
+            const r = await fetch(url);
+            const data = await r.json();
+            if (data && data.length > 0) {
+              const history = [...data].reverse(); // oldest first
+              for (let entry of history) {
+                processEntry(entry);
+              }
             }
+          } catch (err) {
+            console.error('Live update mislukt:', err);
           }
         }, 15000); // fetches data every 15 seconds
+      } else {
+        stopLive();
+        document.getElementById('status-msg').textContent = 'Geen data gevonden voor sensor ' + sensorId + '.';
       }
     } catch (err) {
       console.error('Live fetch mislukt:', err);
-      document.getElementById('status-msg').textContent = 'Fout bij laden.';
       stopLive(); // reset button if fetch fails
+      document.getElementById('status-msg').textContent = 'Fout bij laden.';
     }
     isLoading = false;
   } else {
@@ -313,7 +455,7 @@ async function loadData(mode) {
 
     // get data
     const path = document.getElementById('fileSelect').value;
-    if (!path) return;
+    if (!path) { isLoading = false; return; }
     loadJSON(path, (raw) => {
       if (dataMode === 'live') return;
       sensorHistory = raw.map(r => ({
@@ -331,7 +473,7 @@ async function loadData(mode) {
         latestTime = last.fullTime;
         latestDate = last.fullTime.slice(0, 10);
         playbackStartTime = millis();
-        dataStartTime = sensorHistory[0].t;        // was: new Date(sensorHistory[0].fullTime).getTime()
+        dataStartTime = sensorHistory[0].t;
       }
       playbackIndex = 0;
       isLoading = false;
@@ -375,23 +517,22 @@ function setup() {
     playbackIndex = 0;
     invertTimer = 0;
     wasAboveThreshold = false;
-    health = maxHealth;      // ← new
-    depletedAt = null;       // ← new
+    health = maxHealth;
+    depletedAt = null;
   });
-  
-  //loadData();
+
   populateDropdown();
-  //setInterval(loadData, POLL_INTERVAL_MS); // update the data regularly
+  applyThresholds();
 }
 
 function draw() {
-  background(255);
+  if (dayNightView) background(DAY_BG[0], DAY_BG[1], DAY_BG[2]);
+  else background(255);
+
   const cx = width / 2, cy = height / 2;
   const inner = 0, outer = height / 2 - 10;
 
   // Advance playback
-  //let visibleHistory;
-
   if (playbackStartTime === null) {
     visibleHistory = [];
   } else if (dataMode === 'live') {
@@ -403,21 +544,21 @@ function draw() {
     visibleHistory = sensorHistory.filter(p => p.t <= cutoff);
   }
 
-  //if (playbackIndex < sensorHistory.length) {
-  //  playbackIndex = min(playbackIndex + getPointsPerFrame(), sensorHistory.length);
-  //}
-  //const visibleHistory = sensorHistory.slice(0, playbackIndex);
-
   // calculate number of periods above the thresholds
   const aboveThresholdEq = countAboveThreshold("eq", threshold, visibleHistory);
   const aboveThresholdMax = countAboveThreshold("max", threshold2, visibleHistory);
-  
-  drawData(cx, cy, inner, outer, visibleHistory);
+
+  if (dayNightView) {
+    drawNightBackground(cx, cy, outer);
+    drawCelestials(cx, cy, outer);
+    drawDataSplit(cx, cy, inner, outer, visibleHistory);
+  } else {
+    drawData(cx, cy, inner, outer, visibleHistory);
+  }
   drawAbovePeriods(cx, cy, inner, outer, visibleHistory);
-  
-  
-  // invert colours when threshold is met for playback values // ADJUST FOR LATEST VALUES
-    if (!isLoading && visibleHistory.length > playbackIndex) {
+
+  // invert colours when threshold is met for playback values
+  if (!isLoading && visibleHistory.length > playbackIndex) {
 
     for (let i = playbackIndex; i < visibleHistory.length; i++) {
       const p = visibleHistory[i];
@@ -437,32 +578,19 @@ function draw() {
     }
 
     if (invertTimer > 0) {
-      //filter(INVERT);
-      //filter(THRESHOLD, 0.5); // converts to black & white, value 0–1
-      //filter(GRAY);           // desaturates to grayscale
-      //filter(POSTERIZE, 4);   // reduces colour levels, value 2–255
-      //filter(BLUR, 2);        // gaussian blur, value = radius in pixels
-      filter(ERODE);          // shrinks bright areas (no value needed)
-      //filter(DILATE);         // expands bright areas (no value needed)
-
-      // make the red line thicker?
-      //let r = map(threshold2, 0, DB_MAX, inner, outer);
-      //stroke(250, 0, 100, 100); strokeWeight(4); noFill();
-      //ellipse(cx, cy, r * 2);
-      //strokeWeight(1);
-
+      //filter(ERODE);          // shrinks bright areas (no value needed)
       invertTimer--;
     }
     playbackIndex = visibleHistory.length;
   }
-    drawPlayhead(cx, cy, inner, outer, visibleHistory);
-    drawGrid(cx, cy, inner, outer);
-    drawClockLabels(cx, cy, outer);
-    drawInfo(aboveThresholdEq, aboveThresholdMax);
-    drawHeart();
-    updateHealth(health, maxHealth);
-    drawDepleted();
-    drawFinished(cx, cy, aboveThresholdMax);
+  drawPlayhead(cx, cy, inner, outer, visibleHistory);
+  drawGrid(cx, cy, inner, outer);
+  drawClockLabels(cx, cy, outer);
+  drawInfo(aboveThresholdEq, aboveThresholdMax);
+  drawHeart();
+  updateHealth(health, maxHealth);
+  drawDepleted();
+  drawFinished(cx, cy, aboveThresholdMax);
 }
 
 
@@ -497,10 +625,11 @@ function drawGrid(cx, cy, inner, outer) {
   strokeWeight(0.5);
 
   [
-    [35, color(100, 150, 255, 255), color(100, 150, 255)],
-    [70, color(250, 0, 100, 255),   color(220, 0, 80)]
-  ].forEach(([db, sc, fc]) => {
+    [threshold, color(100, 150, 255, 255), color(100, 150, 255)],
+    [threshold2, color(250, 0, 100, 255),   color(220, 0, 80)]
+  ].forEach(([db, sc, fc], i) => {
     let r = map(db, 0, DB_MAX, inner, outer);
+    strokeWeight(0.5);
     stroke(sc); noFill();
     ellipse(cx, cy, r * 2);
     fill(fc); noStroke();
@@ -516,41 +645,30 @@ function drawClockLabels(cx, cy, outer) {
   textSize(11);
   textStyle(NORMAL);
   fill(150); noStroke();
-  text("06u", outer - 10, 0);
-  text("12u", 0, outer - 10);
-  text("18u", -(outer - 10), 0);
-  text("00u", 0, -(outer - 10));
+  [[0, "00u"], [6, "06u"], [12, "12u"], [18, "18u"]].forEach(([h, label]) => {
+    const a = (h / 24) * 360 + rot();
+    text(label, (outer - 10) * cos(a), (outer - 10) * sin(a));
+  });
   pop();
 }
 
-function drawData(cx, cy, inner, outer, history) {
+// ink: 0 = dark ink (for the light background), anything else = light ink (for the night half)
+function drawData(cx, cy, inner, outer, history, ink = 0) {
   push();
   translate(cx, cy);
-  rotate(-90); // 00:00 at top
-
-  /*// Shaded min–max band
-  noStroke(); fill(150, 150, 150, 80);
-  beginShape();
-  for (let p of sensorHistory) {
-    // use slice(11,16) for clean "HH:MM"
-    let a = timeToAngle(p.fullTime.slice(11, 16));
-    let r = map(p.mx, 0, DB_MAX, inner, outer);
-    vertex(r * cos(a), r * sin(a));
-  }
-  for (let i = sensorHistory.length - 1; i >= 0; i--) {
-    let p = sensorHistory[i];
-    let a = timeToAngle(p.fullTime.slice(11, 16));
-    let r = map(p.mn, 0, DB_MAX, inner, outer);
-    vertex(r * cos(a), r * sin(a));
-  }
-  endShape(CLOSE); */
+  rotate(rot()); // 00:00 at top (normal) or at bottom (day/night view)
 
   // Min–max bars
-  //stroke(100, 100, 100, 120);
-  strokeWeight(1);
+  const hit = invertTimer > 0;          // loud reading just happened
+  strokeWeight(hit ? 2 : 1);
   noFill();
   for (let i = 0; i < history.length; i++) {
-    stroke(100,100,100,map(history[i].eq, 20, DB_MAX-20, 0, 255));
+    //const al = hit ? 255
+    //       : map(history[i].eq, 20, DB_MAX - 20, 140, 255, true);
+    const al = map(history[i].eq, 20, DB_MAX - 20, 140, 255); //const al = map(history[i].eq, 20, DB_MAX - 20, 0, 255);
+    if (ink === 0) stroke(100, 95, 110, al);      // day: warm grey
+    else           stroke(205, 212, 240, al);     // night: pale blue-grey
+    //stroke(MID_GREY[0], MID_GREY[1], MID_GREY[2], al);
     let a = timeToAngle(history[i].fullTime.slice(11, 16));
     let rMin = map(history[i].mn, 0, DB_MAX, inner, outer);
     let rMax = map(history[i].mx, 0, DB_MAX, inner, outer);
@@ -558,7 +676,9 @@ function drawData(cx, cy, inner, outer, history) {
   }
 
   // LAeq line
-  noFill(); stroke(0); strokeWeight(1.5);
+  noFill(); strokeWeight(1.5);
+  if (ink === 0) stroke(50, 45, 60);              // day: soft near-black
+  else           stroke(225, 228, 245);           // night: soft near-white
   beginShape();
   for (let p of history) {
     let a = timeToAngle(p.fullTime.slice(11, 16));
@@ -566,6 +686,71 @@ function drawData(cx, cy, inner, outer, history) {
     vertex(r * cos(a), r * sin(a));
   }
   endShape();
+
+  pop();
+}
+
+// Black half-disc (navy) for 18:00–06:00
+function drawNightBackground(cx, cy, outer) {
+  push();
+  noStroke();
+  fill(NIGHT_BG[0], NIGHT_BG[1], NIGHT_BG[2]);
+  arc(cx, cy, outer * 2, outer * 2, 270 + rot(), 450 + rot(), PIE);
+  pop();
+}
+
+// Draws the data twice, each time clipped to one half:
+// dark ink on the day half, light ink on the night half
+function drawDataSplit(cx, cy, inner, outer, history) {
+  const ctx = drawingContext;
+  const R = outer + 4;
+  const d = Math.PI / 180;
+  const r0 = rot();
+  [[90 + r0, 270 + r0, 0],     // day half
+   [270 + r0, 450 + r0, 255]   // night half
+  ].forEach(([a1, a2, ink]) => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, R, a1 * d, a2 * d);
+    ctx.closePath();
+    ctx.clip();
+    drawData(cx, cy, inner, outer, history, ink);
+    ctx.restore();
+  });
+}
+
+// Position on the clock for a given hour (works with rot())
+function hourPos(h, radius) {
+  const a = (h / 24) * 360 + rot();
+  return [radius * cos(a), radius * sin(a)];
+}
+
+function drawCelestials(cx, cy, outer) {
+  const r = outer * CELESTIAL_R;
+  const s = outer * 0.02;            // size of sun and moon
+
+  push();
+  translate(cx, cy);
+
+  // Sun at 12:00 (top)
+  const [sx, sy] = hourPos(12, r);
+  stroke(NIGHT_BG); strokeWeight(1.2);
+  for (let i = 0; i < 12; i++) {
+    const a = i * 30;
+    line(sx + cos(a) * s * 1.35, sy + sin(a) * s * 1.35,
+         sx + cos(a) * s * 1.7,  sy + sin(a) * s * 1.7);
+  }
+  stroke(NIGHT_BG); fill(DAY_BG);
+  ellipse(sx, sy, s * 1.8);
+
+  // Moon at 00:00 (bottom): a pale disc with a navy disc shifted over it = crescent
+  const [mx, my] = hourPos(0, r);
+  noStroke();
+  fill(238, 236, 215);
+  ellipse(mx, my, s * 2.2);
+  fill(NIGHT_BG[0], NIGHT_BG[1], NIGHT_BG[2]);
+  ellipse(mx + s * 0.6, my - s * 0.3, s * 1.9);
 
   pop();
 }
@@ -599,18 +784,18 @@ function drawHeart () {
 }
 
 function updateHealth(health, maxHealth) {
-  
+
   if (dataMode !== 'live' && visibleHistory.length >= sensorHistory.length) return;
   let sw = 1;
   noStroke();
   fill(220, 0, 80);
   // Remap health
-  rect(width - 160 + sw/2, height - 28 + sw/2, 
+  rect(width - 160 + sw/2, height - 28 + sw/2,
     map(health, 0, maxHealth, 0, 154 - sw), 11 - sw);
 }
 
 function drawDepleted() {
-  if (depletedAt === null) return; // removed health > 0 || so keeps the first hit
+  if (depletedAt === null) return; // keeps the first hit
   push();
   noStroke();
   fill(0);
@@ -628,10 +813,9 @@ function drawInfo(aboveThresholdEq, aboveThresholdMax) {
   textSize(13);
   textStyle(NORMAL);
   fill(60);
-  //text("Sensor: " + SENSOR_ID, 6, height - 24);
   textStyle(BOLD);
   text(latestDate, 6, height - 10);
-  
+
   textAlign(RIGHT);
   textStyle(NORMAL);
   fill(100, 100, 100);
@@ -650,7 +834,7 @@ function drawPlayhead(cx, cy, inner, outer, history) {
 
     push();
     translate(cx, cy);
-    rotate(-90);
+    rotate(rot());
 
     const pulse = 4 + 1 * sin(frameCount * 5);
     const px = r * cos(a);
@@ -689,9 +873,9 @@ function drawPlayhead(cx, cy, inner, outer, history) {
 
   push();
   translate(cx, cy);
-  rotate(-90);
+  rotate(rot());
 
-  // Comet tail (unchanged, still uses history)
+  // Comet tail
   const tailLength = 8;
   const start = max(0, history.length - tailLength);
   for (let i = start; i < history.length - 1; i++) {
@@ -724,13 +908,6 @@ function windowResized() {
   resizeCanvas(size, size);
 }
 
-/*function getPointsPerFrame() {
-  // Target: finish playback in X seconds regardless of dataset size
-  const TARGET_FRAMES = 86400 * fr;
-  const density = max(1, floor(sensorHistory.length / TARGET_FRAMES));
-  return density * int(speedSlider.value);
-}*/
-
 function stopLive() {
   clearInterval(window._liveInterval);
 
@@ -750,11 +927,38 @@ function stopLive() {
   isLiveStopped = true;
 }
 
+function downloadData() {
+  if (sensorHistory.length === 0) {
+    document.getElementById('status-msg').textContent = 'Geen data om te downloaden.';
+    return;
+  }
+
+  // Same structure as the day files: UTC timestamp + values as strings
+  const out = sensorHistory.map(p => ({
+    timestamp: new Date(p.t).toISOString().slice(0, 19).replace('T', ' '),
+    values: {
+      noise_LAeq:   p.eq.toFixed(2),
+      noise_LA_min: p.mn.toFixed(2),
+      noise_LA_max: p.mx.toFixed(2)
+    }
+  }));
+
+  const sensor = document.getElementById('sensorId').value.trim() || 'data';
+  const date = sensorHistory[0].fullTime.slice(0, 10);
+  const name = dataMode === 'live' ? `sensor-${sensor}_${date}` : `data_${date}`;
+
+  const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
 function drawFinished(cx, cy, aboveThresholdMax) {
   if (sensorHistory.length === 0) return;
   if (dataMode === 'live' && !isLiveStopped) return; // never show during live;
   if (dataMode !== 'live' && visibleHistory.length < sensorHistory.length) return;
-
 
   push();
   textAlign(CENTER, CENTER);
@@ -773,8 +977,6 @@ function drawFinished(cx, cy, aboveThresholdMax) {
   pop();
 }
 
-
-// _____ create arcs_______________
 
 // _____ create arcs_______________
 
@@ -811,7 +1013,7 @@ function drawAbovePeriods(cx, cy, inner, outer, history) {
 
   push();
   translate(cx, cy);
-  rotate(-90);                       // same orientation as drawData: 00:00 at the top
+  rotate(rot());                     // same orientation as drawData
   noFill();
   stroke(220, 0, 80);
   strokeWeight(PERIOD_WEIGHT);
