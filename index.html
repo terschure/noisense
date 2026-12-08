@@ -586,6 +586,7 @@ function draw() {
   drawPlayhead(cx, cy, inner, outer, visibleHistory);
   drawGrid(cx, cy, inner, outer);
   drawClockLabels(cx, cy, outer);
+  drawLatest(cx, cy, visibleHistory); 
   drawInfo(aboveThresholdEq, aboveThresholdMax);
   drawHeart();
   updateHealth(health, maxHealth);
@@ -953,6 +954,38 @@ function downloadData() {
   a.download = name + '.json';
   a.click();
   URL.revokeObjectURL(a.href);
+}
+
+function drawLatest(cx, cy, history) {
+  if (history.length === 0) return;
+
+  // same "finished" test as drawFinished, so the two never overlap
+  const finished = dataMode === 'live'
+    ? isLiveStopped
+    : history.length >= sensorHistory.length;
+  if (finished) return;
+
+  const last = history[history.length - 1];
+  const loud = last.mx >= threshold2;
+
+  push();
+  noStroke();
+  textAlign(CENTER, CENTER);
+
+  // LAeq, big (red when the latest LAmax is above the max threshold)
+  if (loud) fill(220, 0, 80);
+  else      fill(MID_GREY[0], MID_GREY[1], MID_GREY[2]);
+  textSize(26);
+  textStyle(BOLD);
+  text(last.eq.toFixed(1) + " dB", cx, cy - 8);
+
+  // min / max and time, small
+  fill(MID_GREY[0], MID_GREY[1], MID_GREY[2]);
+  textSize(11);
+  textStyle(NORMAL);
+  text("min " + last.mn.toFixed(1) + " · max " + last.mx.toFixed(1), cx, cy + 14);
+  text(last.fullTime.slice(11, 19), cx, cy + 30);
+  pop();
 }
 
 function drawFinished(cx, cy, aboveThresholdMax) {
